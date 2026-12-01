@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>கார்ட்டூன் டீச்சர் - All-in-One Smart Study App</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Tamil", sans-serif; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Tamil", "Noto Sans Devanagari", sans-serif; }
     body {
       margin: 0;
       padding: 16px;
@@ -183,7 +183,7 @@
 </head>
 <body>
   <div class="app-container">
-    <h1>🧸 கார்ட்டூன் டீச்சர் - All-in-One Smart Study App</h1>
+    <h1 id="appTitle">🧸 கார்ட்டூன் டீச்சர் - All-in-One Smart Study App</h1>
 
     <div class="key-row">
       <input type="password" id="apiKeyInput" placeholder="Gemini API Key இங்கே உள்ளிடவும்" />
@@ -209,10 +209,10 @@
 
     <div class="mb-12">
       <select id="langSelect">
-        <option value="Tamil + English + Hindi" selected>3 மொழிகளிலும் (Tamil + English + Hindi)</option>
-        <option value="Tamil">தமிழ் மட்டும் (Tamil)</option>
+        <option value="Tamil" selected>தமிழ் மட்டும் (Tamil)</option>
         <option value="English">English</option>
         <option value="Hindi">हिन्दी (Hindi)</option>
+        <option value="Tamil + English + Hindi">3 மொழிகளிலும் (Tamil + English + Hindi)</option>
       </select>
     </div>
 
@@ -252,14 +252,14 @@
       </div>
 
       <div class="board-card">
-        <div class="board-title">📝 TEACHER'S BOARD (கணக்குப் படிகள் & குறிப்புகள்)</div>
-        <div class="board-sub">Next பட்டன் அல்லது புதிய கேள்வி வரை இருக்கும்</div>
+        <div class="board-title" id="boardTitle">📝 TEACHER'S BOARD (கணக்குப் படிகள் & குறிப்புகள்)</div>
+        <div class="board-sub" id="boardSub">Next பட்டன் அல்லது புதிய கேள்வி வரை இருக்கும்</div>
         <div class="board-content" id="boardContent">இங்கே கணக்குப் படிகள், ஃபார்முலாக்கள் மற்றும் முக்கியக் குறிப்புகள் எழுதப்படும். வாய்ஸ் முடிந்த பிறகும் நீங்கள் நோட்டில் எழுதி முடிக்கும் வரை இது மாறாமல் இருக்கும்.</div>
       </div>
     </div>
 
     <div class="notes-box">
-      <div class="notes-title">📖 படித்து & நோட்டில் எழுதிக்கொள்ள வேண்டிய விளக்கம்:</div>
+      <div class="notes-title" id="notesTitle">📖 படித்து & நோட்டில் எழுதிக்கொள்ள வேண்டிய விளக்கம்:</div>
       <button type="button" class="btn-replay" id="replayBtn">🔊 மீண்டும் பேசு</button>
       <button type="button" class="btn-stop" id="stopVoiceBtn">⏹ வாய்ஸ் மட்டும் நிறுத்து</button>
       <div class="explanation-text" id="explanationText">உங்கள் கேள்விக்கான முழு விளக்கம் இங்கே தோன்றும்.</div>
@@ -267,9 +267,168 @@
   </div>
 
   <script>
-    const PRIMARY_MODEL = "gemini-3.8-flash";
-    const FALLBACK_MODEL = "gemini-2.5-flash";
+    const PRIMARY_MODEL = "gemini-2.5-flash";
+    const FALLBACK_MODEL = "gemini-2.5-flash-lite";
     const STORAGE_KEY = "smart_tuition_gemini_api_key";
+
+    const UI_TEXT = {
+      Tamil: {
+        htmlLang: "ta",
+        title: "🧸 கார்ட்டூன் டீச்சர் - ஸ்மார்ட் ஸ்டடி ஆப்",
+        apiPlaceholder: "Gemini API Key இங்கே உள்ளிடவும்",
+        saveKey: "கீ சேமி",
+        keySavedMsg: "API Key சேமிக்கப்பட்டுள்ளது.",
+        keyEmptyMsg: "தயவுசெய்து API Key உள்ளிடவும்.",
+        keySaveSuccess: "API Key வெற்றிகரமாக சேமிக்கப்பட்டது!",
+        questionPlaceholder: "கேள்வியை டைப் செய்யவும், பேசவும், அல்லது கேமராவில் காட்டி 'இது என்னது?' என்று கேட்கவும்...",
+        mic: "🎤 பேசு",
+        camera: "📷 கேமரா காட்டு",
+        explain: "📘 விளக்கம் கேள்",
+        alt: "😊 புரியல! வேற மாதிரி சொல்லு",
+        next: "➡️ அடுத்த கேள்வி (Next)",
+        ready: "தயாராக இருக்கிறேன்!",
+        boardTitle: "📝 டீச்சர் போர்டு (கணக்குப் படிகள் & குறிப்புகள்)",
+        boardSub: "அடுத்த கேள்வி பட்டன் அல்லது புதிய கேள்வி வரை இருக்கும்",
+        boardDefault: "இங்கே கணக்குப் படிகள், ஃபார்முலாக்கள் மற்றும் முக்கியக் குறிப்புகள் எழுதப்படும். நீங்கள் நோட்டில் எழுதி முடிக்கும் வரை இது மாறாமல் இருக்கும்.",
+        notesTitle: "📖 படித்து & நோட்டில் எழுதிக்கொள்ள வேண்டிய விளக்கம்:",
+        replay: "🔊 மீண்டும் பேசு",
+        stopVoice: "⏹ வாய்ஸ் மட்டும் நிறுத்து",
+        explanationDefault: "உங்கள் கேள்விக்கான முழு விளக்கம் இங்கே தோன்றும்.",
+        listening: "கேட்கிறது... பேசுங்கள்",
+        questionCaptured: "கேள்வி பெறப்பட்டது",
+        voiceError: "வாய்ஸ் பிழை",
+        noSpeechSupport: "இந்த பிரவுசரில் வாய்ஸ் இன்புட் ஆதரவு இல்லை. கேள்வியை டைப் செய்யவும்.",
+        thinking: "வேகமாக யோசிக்கிறார்...",
+        speaking: "டீச்சர் பேசுகிறார்...",
+        done: "முடிந்தது",
+        noTamilVoice: "போனில் தமிழ் வாய்ஸ் இல்லை (பதில் கீழே உள்ளது)",
+        nextBoard: "புதிய கேள்விக்காக போர்டு தயாராக உள்ளது.",
+        nextExplanation: "அடுத்த கேள்வியை உள்ளிட்டு 'விளக்கம் கேள்' அழுத்தவும்.",
+        nextStatus: "புதிய கேள்வி தயார்",
+        errorBadge: "பிழை ஏற்பட்டது",
+        needKey: "முதலில் Gemini API Key கொடுத்து சேமிக்கவும்.",
+        needQuestion: "தயவுசெய்து ஒரு கேள்வியை டைப் செய்யவும், பேசவும் அல்லது படம் எடுக்கவும்.",
+        defaultImagePrompt: "இந்தப் படத்தில் உள்ளது என்ன? எளிமையாக விளக்கவும்."
+      },
+      English: {
+        htmlLang: "en",
+        title: "🧸 Cartoon Teacher - Smart Study App",
+        apiPlaceholder: "Enter Gemini API Key here",
+        saveKey: "Save Key",
+        keySavedMsg: "API Key saved.",
+        keyEmptyMsg: "Please enter an API Key.",
+        keySaveSuccess: "API Key saved successfully!",
+        questionPlaceholder: "Type a question, speak, or show via camera and ask 'What is this?'...",
+        mic: "🎤 Speak",
+        camera: "📷 Camera",
+        explain: "📘 Explain",
+        alt: "😊 Not clear! Explain differently",
+        next: "➡️ Next Question",
+        ready: "Ready!",
+        boardTitle: "📝 TEACHER'S BOARD (Steps & Key Notes)",
+        boardSub: "Stays on board until Next or a new question",
+        boardDefault: "Steps, formulas, and key points will appear here while you write in your notebook.",
+        notesTitle: "📖 Explanation to Read & Write in Notes:",
+        replay: "🔊 Replay Voice",
+        stopVoice: "⏹ Stop Voice Only",
+        explanationDefault: "Full explanation for your question will appear here.",
+        listening: "Listening... Speak now",
+        questionCaptured: "Question captured",
+        voiceError: "Voice error",
+        noSpeechSupport: "Voice input is not supported in this browser. Please type your question.",
+        thinking: "Thinking fast...",
+        speaking: "Teacher is speaking...",
+        done: "Done",
+        noVoiceFound: "No matching voice found on device (text is shown below)",
+        nextBoard: "Board is ready for the next question.",
+        nextExplanation: "Enter the next question and tap 'Explain'.",
+        nextStatus: "Ready for next question",
+        errorBadge: "Error occurred",
+        needKey: "Please enter and save your Gemini API Key first.",
+        needQuestion: "Please type a question, speak, or capture an image.",
+        defaultImagePrompt: "What is in this image? Explain simply."
+      },
+      Hindi: {
+        htmlLang: "hi",
+        title: "🧸 कार्टून टीचर - स्मार्ट स्टडी ऐप",
+        apiPlaceholder: "Gemini API Key यहाँ दर्ज करें",
+        saveKey: "सेव करें",
+        keySavedMsg: "API Key सेव है।",
+        keyEmptyMsg: "कृपया API Key दर्ज करें।",
+        keySaveSuccess: "API Key सफलतापूर्वक सेव हो गई!",
+        questionPlaceholder: "प्रश्न लिखें, बोलें, या कैमरे से दिखाकर पूछें 'यह क्या है?'...",
+        mic: "🎤 बोलें",
+        camera: "📷 कैमरा दिखाएं",
+        explain: "📘 समझाएं",
+        alt: "😊 समझ नहीं आया! आसान तरीके से बताएं",
+        next: "➡️ अगला प्रश्न (Next)",
+        ready: "तैयार हूँ!",
+        boardTitle: "📝 टीचर बोर्ड (चरण और मुख्य नोट्स)",
+        boardSub: "अगले प्रश्न या Next बटन तक बोर्ड पर रहेगा",
+        boardDefault: "यहाँ हल के चरण, सूत्र और मुख्य बिंदु दिखेंगे जब तक आप नोटबुक में लिख लें।",
+        notesTitle: "📖 पढ़ने और नोटबुक में लिखने के लिए व्याख्या:",
+        replay: "🔊 फिर से बोलें",
+        stopVoice: "⏹ केवल आवाज़ रोकें",
+        explanationDefault: "आपके प्रश्न की पूरी व्याख्या यहाँ दिखेगी।",
+        listening: "सुन रहा हूँ... बोलें",
+        questionCaptured: "प्रश्न मिल गया",
+        voiceError: "वॉइस त्रुटि",
+        noSpeechSupport: "इस ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है। कृपया प्रश्न लिखें।",
+        thinking: "सोच रहा हूँ...",
+        speaking: "टीचर बोल रहे हैं...",
+        done: "पूरा हुआ",
+        noVoiceFound: "फ़ोन में इस भाषा की आवाज़ उपलब्ध नहीं है (उत्तर नीचे लिखा है)",
+        nextBoard: "अगले प्रश्न के लिए बोर्ड तैयार है।",
+        nextExplanation: "अगला प्रश्न लिखें और 'समझाएं' दबाएं।",
+        nextStatus: "अगले प्रश्न के लिए तैयार",
+        errorBadge: "त्रुटि हुई",
+        needKey: "पहले Gemini API Key डालकर सेव करें।",
+        needQuestion: "कृपया प्रश्न लिखें, बोलें या फ़ोटो लें।",
+        defaultImagePrompt: "इस चित्र में क्या है? सरल भाषा में समझाएं।"
+      },
+      "Tamil + English + Hindi": {
+        htmlLang: "ta",
+        title: "🧸 கார்ட்டூன் டீச்சர் - Smart Study App",
+        apiPlaceholder: "Gemini API Key உள்ளிடவும் / Enter Key",
+        saveKey: "Save Key",
+        keySavedMsg: "API Key சேமிக்கப்பட்டுள்ளது / Saved.",
+        keyEmptyMsg: "API Key உள்ளிடவும் / Enter API Key.",
+        keySaveSuccess: "API Key சேமிக்கப்பட்டது / Saved!",
+        questionPlaceholder: "கேள்வி கேட்கவும் / Type or speak question / फोटो दिखाएं...",
+        mic: "🎤 பேசு / Speak",
+        camera: "📷 கேமரா / Camera",
+        explain: "📘 விளக்கம் கேள் / Explain",
+        alt: "😊 புரியல! / Explain Simply",
+        next: "➡️ அடுத்த கேள்வி / Next",
+        ready: "தயாராக இருக்கிறேன் / Ready!",
+        boardTitle: "📝 TEACHER'S BOARD (Steps & Notes)",
+        boardSub: "Next அல்லது புதிய கேள்வி வரை இருக்கும்",
+        boardDefault: "கணக்குப் படிகள் மற்றும் முக்கியக் குறிப்புகள் இங்கே இருக்கும்.",
+        notesTitle: "📖 விளக்கம் / Explanation / व्याख्या:",
+        replay: "🔊 மீண்டும் பேசு / Replay",
+        stopVoice: "⏹ வாய்ஸ் நிறுத்து / Stop Voice",
+        explanationDefault: "முழு விளக்கம் இங்கே தோன்றும் / Full explanation appears here.",
+        listening: "கேட்கிறது / Listening...",
+        questionCaptured: "கேள்வி பெறப்பட்டது / Captured",
+        voiceError: "வாய்ஸ் பிழை / Voice error",
+        noSpeechSupport: "வாய்ஸ் இன்புட் இல்லை. டைப் செய்யவும் / Please type.",
+        thinking: "யோசிக்கிறார் / Thinking...",
+        speaking: "பேசுகிறார் / Speaking...",
+        done: "முடிந்தது / Done",
+        noVoiceFound: "போனில் வாய்ஸ் இல்லை / Voice unavailable",
+        nextBoard: "புதிய கேள்விக்காக போர்டு தயார்.",
+        nextExplanation: "அடுத்த கேள்வியை உள்ளிடவும்.",
+        nextStatus: "புதிய கேள்வி தயார் / Next Ready",
+        errorBadge: "பிழை / Error",
+        needKey: "முதலில் Gemini API Key கொடுத்து Save Key அழுத்தவும்.",
+        needQuestion: "கேள்வியை டைப் செய்யவும், பேசவும் அல்லது படம் எடுக்கவும்.",
+        defaultImagePrompt: "இந்தப் படத்தில் உள்ளது என்ன? எளிமையாக விளக்கவும்."
+      }
+    };
+
+    function getUI() {
+      return UI_TEXT[langSelect.value] || UI_TEXT.Tamil;
+    }
 
     const apiKeyInput = document.getElementById("apiKeyInput");
     const saveKeyBtn = document.getElementById("saveKeyBtn");
@@ -296,8 +455,41 @@
     let selectedImageMime = null;
     let lastQuestion = "";
     let lastExplanation = "";
+    let hasAnswerShown = false;
     let isSpeakingActive = false;
     let availableVoices = [];
+
+    function applyUILanguage() {
+      const ui = getUI();
+      document.documentElement.lang = ui.htmlLang;
+      document.getElementById("appTitle").textContent = ui.title;
+      apiKeyInput.placeholder = ui.apiPlaceholder;
+      saveKeyBtn.textContent = ui.saveKey;
+      questionInput.placeholder = ui.questionPlaceholder;
+      micBtn.textContent = ui.mic;
+      cameraBtn.textContent = ui.camera;
+      explainBtn.textContent = ui.explain;
+      altBtn.textContent = ui.alt;
+      nextBtn.textContent = ui.next;
+      document.getElementById("boardTitle").textContent = ui.boardTitle;
+      document.getElementById("boardSub").textContent = ui.boardSub;
+      document.getElementById("notesTitle").textContent = ui.notesTitle;
+      replayBtn.textContent = ui.replay;
+      stopVoiceBtn.textContent = ui.stopVoice;
+
+      if (!hasAnswerShown) {
+        boardContent.textContent = ui.boardDefault;
+        explanationText.textContent = ui.explanationDefault;
+        if (!statusBadge.classList.contains("error") && !statusBadge.classList.contains("speaking")) {
+          statusBadge.textContent = ui.ready;
+        }
+      }
+
+      if (localStorage.getItem(STORAGE_KEY) && !keyStatus.textContent) {
+        keyStatus.style.color = "#15803d";
+        keyStatus.textContent = ui.keySavedMsg;
+      }
+    }
 
     function loadVoices() {
       if ("speechSynthesis" in window) {
@@ -312,20 +504,25 @@
     const savedKey = localStorage.getItem(STORAGE_KEY);
     if (savedKey) {
       apiKeyInput.value = savedKey;
-      keyStatus.style.color = "#15803d";
-      keyStatus.textContent = "API Key சேமிக்கப்பட்டுள்ளது.";
     }
 
+    langSelect.addEventListener("change", () => {
+      applyUILanguage();
+    });
+
+    applyUILanguage();
+
     saveKeyBtn.addEventListener("click", () => {
+      const ui = getUI();
       const key = apiKeyInput.value.trim();
       if (!key) {
         keyStatus.style.color = "#b91c1c";
-        keyStatus.textContent = "தயவுசெய்து API Key உள்ளிடவும்.";
+        keyStatus.textContent = ui.keyEmptyMsg;
         return;
       }
       localStorage.setItem(STORAGE_KEY, key);
       keyStatus.style.color = "#15803d";
-      keyStatus.textContent = "API Key வெற்றிகரமாக சேமிக்கப்பட்டது!";
+      keyStatus.textContent = ui.keySaveSuccess;
     });
 
     function setStatus(text, type = "") {
@@ -340,21 +537,18 @@
       }
       avatarBox.classList.remove("talking");
       if (statusBadge.classList.contains("speaking")) {
-        setStatus("தயாராக இருக்கிறேன்!");
+        setStatus(getUI().ready);
       }
     }
 
-    function pickVoice(targetLangPrefix) {
+    function pickExactVoice(targetLangPrefix) {
       const list = availableVoices.length ? availableVoices : (window.speechSynthesis.getVoices() || []);
       const lowerTarget = targetLangPrefix.toLowerCase();
-      return (
-        list.find((v) => v.lang && v.lang.toLowerCase().startsWith(lowerTarget)) ||
-        list.find((v) => v.lang && v.lang.toLowerCase().startsWith("en")) ||
-        null
-      );
+      return list.find((v) => v.lang && v.lang.toLowerCase().startsWith(lowerTarget)) || null;
     }
 
     function speakText(text) {
+      const ui = getUI();
       stopSpeech();
       if (!("speechSynthesis" in window) || !text) return;
 
@@ -369,12 +563,21 @@
       if (!chunks.length) return;
 
       const langVal = langSelect.value;
-      const langCode = langVal.startsWith("Tamil") ? "ta-IN" : langVal.startsWith("Hindi") ? "hi-IN" : "en-IN";
-      const chosenVoice = pickVoice(langCode.slice(0, 2));
+      const langCode = langVal.startsWith("Hindi") ? "hi-IN" : langVal.startsWith("English") ? "en-IN" : "ta-IN";
+      const chosenVoice = pickExactVoice(langCode.slice(0, 2));
+
+      if (!chosenVoice && langCode.startsWith("ta")) {
+        setStatus(ui.noTamilVoice);
+        return;
+      }
+      if (!chosenVoice) {
+        setStatus(ui.noVoiceFound);
+        return;
+      }
 
       isSpeakingActive = true;
       avatarBox.classList.add("talking");
-      setStatus("டீச்சர் பேசுகிறார்...", "speaking");
+      setStatus(ui.speaking, "speaking");
 
       let idx = 0;
 
@@ -382,16 +585,14 @@
         if (!isSpeakingActive || idx >= chunks.length) {
           isSpeakingActive = false;
           avatarBox.classList.remove("talking");
-          setStatus("முடிந்தது");
+          setStatus(ui.done);
           return;
         }
 
         const utter = new SpeechSynthesisUtterance(chunks[idx]);
         utter.lang = langCode;
-        if (chosenVoice) {
-          utter.voice = chosenVoice;
-        }
-        utter.rate = 1.04;
+        utter.voice = chosenVoice;
+        utter.rate = 1.02;
 
         utter.onend = () => {
           idx += 1;
@@ -405,7 +606,7 @@
           } else {
             isSpeakingActive = false;
             avatarBox.classList.remove("talking");
-            setStatus("தயாராக இருக்கிறேன்!");
+            setStatus(ui.ready);
           }
         };
 
@@ -422,8 +623,8 @@
       const trimmed = (rawText || "").trim();
       if (!trimmed) {
         return {
-          board: "பதில் கிடைக்கவில்லை.",
-          explanation: "மீண்டும் முயற்சிக்கவும்."
+          board: "—",
+          explanation: "—"
         };
       }
 
@@ -437,8 +638,8 @@
         const parsed = JSON.parse(fenceStripped);
         if (parsed && (parsed.board || parsed.explanation)) {
           return {
-            board: parsed.board || "முக்கியக் குறிப்புகள் இல்லை.",
-            explanation: parsed.explanation || parsed.board || fenceStripped
+            board: parsed.board || parsed.explanation,
+            explanation: parsed.explanation || parsed.board
           };
         }
       } catch (_) {}
@@ -456,7 +657,11 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts }],
-          generationConfig: { maxOutputTokens: 450, temperature: 0.4 }
+          generationConfig: {
+            maxOutputTokens: 650,
+            temperature: 0.35,
+            responseMimeType: "application/json"
+          }
         })
       });
       const data = await response.json().catch(() => ({}));
@@ -471,7 +676,7 @@
         .join("\n")
         .trim();
       if (!rawText) {
-        throw new Error("காலியான பதில் வந்தது.");
+        throw new Error("Empty response");
       }
       return rawText;
     }
@@ -514,32 +719,47 @@
     });
 
     micBtn.addEventListener("click", () => {
+      const ui = getUI();
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        alert("இந்த பிரவுசரில் வாய்ஸ் இன்புட் ஆதரவு இல்லை. கேள்வியை டைப் செய்யவும்.");
+        alert(ui.noSpeechSupport);
         return;
       }
       const recognition = new SpeechRecognition();
       const langVal = langSelect.value;
       recognition.lang = langVal.startsWith("Hindi") ? "hi-IN" : langVal.startsWith("English") ? "en-IN" : "ta-IN";
-      setStatus("கேட்கிறது... பேசுங்கள்", "speaking");
+      setStatus(ui.listening, "speaking");
       recognition.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
         questionInput.value = transcript;
-        setStatus("கேள்வி பெறப்பட்டது");
+        setStatus(ui.questionCaptured);
       };
-      recognition.onerror = () => setStatus("வாய்ஸ் பிழை", "error");
+      recognition.onerror = () => setStatus(ui.voiceError, "error");
       recognition.onend = () => {
-        if (statusBadge.textContent === "கேட்கிறது... பேசுங்கள்") setStatus("தயாராக இருக்கிறேன்!");
+        if (statusBadge.textContent === ui.listening) setStatus(ui.ready);
       };
       recognition.start();
     });
 
+    function buildLanguageRule(selectedLang) {
+      if (selectedLang === "Tamil") {
+        return "CRITICAL LANGUAGE RULE: Write BOTH 'board' and 'explanation' 100% in natural Tamil script only.";
+      }
+      if (selectedLang === "Hindi") {
+        return "CRITICAL LANGUAGE RULE: Write BOTH 'board' and 'explanation' 100% in Devanagari Hindi only.";
+      }
+      if (selectedLang === "English") {
+        return "CRITICAL LANGUAGE RULE: Write BOTH 'board' and 'explanation' in clear English.";
+      }
+      return "CRITICAL LANGUAGE RULE: Explain clearly using Tamil primarily with key terms in English/Hindi where helpful.";
+    }
+
     async function askTeacher(mode = "normal") {
+      const ui = getUI();
       const apiKey = (apiKeyInput.value || localStorage.getItem(STORAGE_KEY) || "").trim();
       if (!apiKey) {
-        setStatus("பிழை ஏற்பட்டது", "error");
-        explanationText.textContent = "முதலில் Gemini API Key கொடுத்து Save Key அழுத்தவும்.";
+        setStatus(ui.errorBadge, "error");
+        explanationText.textContent = ui.needKey;
         return;
       }
 
@@ -548,22 +768,24 @@
         promptQuestion = lastQuestion;
       }
       if (!promptQuestion && !selectedImageBase64) {
-        setStatus("பிழை ஏற்பட்டது", "error");
-        explanationText.textContent = "தயவுசெய்து ஒரு கேள்வியை டைப் செய்யவும், பேசவும் அல்லது படம் எடுக்கவும்.";
+        setStatus(ui.errorBadge, "error");
+        explanationText.textContent = ui.needQuestion;
         return;
       }
       if (!promptQuestion && selectedImageBase64) {
-        promptQuestion = "இந்தப் படத்தில் உள்ளது என்ன? எளிமையாக விளக்கவும்.";
+        promptQuestion = ui.defaultImagePrompt;
       }
 
       lastQuestion = promptQuestion;
       stopSpeech();
-      setStatus("வேகமாக யோசிக்கிறார்...");
+      setStatus(ui.thinking);
       explainBtn.disabled = true;
       altBtn.disabled = true;
 
-      const systemInstruction = `You are a quick, friendly cartoon tuition teacher for ${boardSelect.value}, ${classSelect.value}.
-Language: ${langSelect.value}. Keep answers short, crisp, and easy to read aloud.
+      const selectedLang = langSelect.value;
+      const systemInstruction = `You are a friendly cartoon tuition teacher for ${boardSelect.value}, ${classSelect.value}.
+${buildLanguageRule(selectedLang)}
+Keep answers short, crisp, and easy to read aloud.
 ${mode === "alternative" ? "Explain in a very simple everyday example." : ""}
 Reply strictly in JSON with keys "board" (short bullet points/steps) and "explanation" (concise spoken explanation).`;
 
@@ -581,15 +803,15 @@ Reply strictly in JSON with keys "board" (short bullet points/steps) and "explan
         const rawText = await callFastGemini(apiKey, parts);
         const { board, explanation } = extractBoardAndExplanation(rawText);
 
+        hasAnswerShown = true;
         boardContent.textContent = board;
         explanationText.textContent = explanation;
         lastExplanation = explanation;
-        setStatus("பதில் தயார்");
+        setStatus(ui.done);
         speakText(explanation);
       } catch (err) {
         const msg = err && err.message ? err.message : String(err);
-        setStatus("பிழை ஏற்பட்டது", "error");
-        boardContent.textContent = "பிழை ஏற்பட்டது.";
+        setStatus(ui.errorBadge, "error");
         explanationText.textContent = "Error: " + msg;
       } finally {
         explainBtn.disabled = false;
@@ -601,16 +823,18 @@ Reply strictly in JSON with keys "board" (short bullet points/steps) and "explan
     altBtn.addEventListener("click", () => askTeacher("alternative"));
 
     nextBtn.addEventListener("click", () => {
+      const ui = getUI();
       stopSpeech();
+      hasAnswerShown = false;
       questionInput.value = "";
       selectedImageBase64 = null;
       selectedImageMime = null;
       imagePreview.src = "";
       imagePreview.style.display = "none";
       imageInput.value = "";
-      boardContent.textContent = "புதிய கேள்விக்காக போர்டு தயாராக உள்ளது.";
-      explanationText.textContent = "அடுத்த கேள்வியை உள்ளிட்டு 'விளக்கம் கேள்' அழுத்தவும்.";
-      setStatus("புதிய கேள்வி தயார்");
+      boardContent.textContent = ui.nextBoard;
+      explanationText.textContent = ui.nextExplanation;
+      setStatus(ui.nextStatus);
     });
   </script>
 </body>
