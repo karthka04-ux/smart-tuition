@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cartoon Teacher - Voice, Type & Camera Tutor</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --purple: #7c3aed;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --board: #1e293b;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            margin: 0;
+            padding: 12px;
+            display: flex;
+            justify-content: center;
+        }
+        .app {
+            width: 100%;
+            max-width: 950px;
+            background: var(--card);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+        }
+        h2 {
+            margin: 0 0 12px;
+            text-align: center;
+            color: var(--primary);
+        }
+        .row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        input, select, textarea, button {
+            font-family: inherit;
+            font-size: 14px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            padding: 9px;
+        }
+        input[type="password"], input[type="text"] { flex: 1; min-width: 200px; }
+        select { flex: 1; min-width: 140px; background: #fff; }
+        textarea {
+            width: 100%;
+            height: 75px;
+            resize: vertical;
+        }
+        button {
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        button:hover { opacity: 0.92; }
+        .btn-primary { background: var(--primary); }
+        .btn-success { background: var(--success); }
+        .btn-warn { background: var(--secondary); color: #111827; }
+        .btn-danger { background: var(--danger); }
+        .btn-purple { background: var(--purple); }
+        .btn-dark { background: #334155; }
+
+        /* Camera Box */
+        .camera-box {
+            background: #f8fafc;
+            border: 1px dashed #94a3b8;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 12px;
+            display: none;
+        }
+        .camera-box.active { display: block; }
+        video, #photoPreview {
+            max-width: 100%;
+            max-height: 240px;
+            border-radius: 8px;
+            background: #0f172a;
+            display: block;
+            margin-top: 8px;
+        }
+
+        /* Cartoon Teacher + Board Stage */
+        .stage {
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            gap: 14px;
+            background: #e0f2fe;
+            border: 2px solid #bae6fd;
+            border-radius: 12px;
+            padding: 14px;
+            margin: 14px 0;
+            align-items: start;
+        }
+        @media (max-width: 650px) {
+            .stage { grid-template-columns: 1fr; justify-items: center; }
+        }
+        .character-box { text-align: center; }
+        .status-badge {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: bold;
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .talking .mouth {
+            animation: talkAnim 0.28s infinite alternate;
+            transform-origin: center;
+        }
+        .talking .arm-right {
+            animation: waveAnim 0.7s infinite alternate ease-in-out;
+            transform-origin: 135px 125px;
+        }
+        @keyframes talkAnim {
+            0% { transform: scaleY(0.4); }
+            100% { transform: scaleY(1.35); }
+        }
+        @keyframes waveAnim {
+            0% { transform: rotate(-8deg); }
+            100% { transform: rotate(12deg); }
+        }
+
+        .whiteboard {
+            background: var(--board);
+            color: #f8fafc;
+            border: 6px solid #92400e;
+            border-radius: 10px;
+            padding: 14px;
+            min-height: 215px;
+            width: 100%;
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.4);
+        }
+        .board-title {
+            color: #fde047;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            border-bottom: 1px dashed #475569;
+            padding-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .hold-tag {
+            background: #065f46;
+            color: #a7f3d0;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+        }
+        #boardNotes {
+            font-size: 14.5px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+
+        /* Text Explanation Box */
+        .notes-section {
+            background: #f8fafc;
+            border-left: 4px solid var(--primary);
+            border-radius: 8px;
+            padding: 14px;
+            margin-top: 12px;
+        }
+        .notes-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        #textAnswer {
+            white-space: pre-wrap;
+            line-height: 1.65;
+            font-size: 15px;
+            color: #0f172a;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <h2>🧸 கார்ட்டூன் டீச்சர் - All-in-One Smart Study App</h2>
+
+    <!-- API Key -->
+    <div class="row">
+        <input type="password" id="apiKey" placeholder="Gemini API Key இங்கே உள்ளிடவும்">
+        <button class="btn-primary" onclick="saveKey()">Save Key</button>
+    </div>
+
+    <!-- Board, Class, Language -->
+    <div class="row">
+        <select id="board">
+            <option value="State Board (Samacheer Kalvi Govt School)">State Board (Govt School)</option>
+            <option value="CBSE" selected>CBSE Board</option>
+            <option value="ICSE / International (IB / IGCSE)">International / ICSE</option>
+        </select>
+
+        <select id="studentClass">
+            <option value="Class 1 - 5">Class 1 - 5</option>
+            <option value="Class 6">Class 6</option>
+            <option value="Class 7">Class 7</option>
+            <option value="Class 8">Class 8</option>
+            <option value="Class 9" selected>Class 9</option>
+            <option value="Class 10">Class 10</option>
+            <option value="Class 11">Class 11</option>
+            <option value="Class 12">Class 12</option>
+        </select>
+
+        <select id="langMode">
+            <option value="Tamil, English, and Hindi">3 மொழிகளிலும் (Tamil + English + Hindi)</option>
+            <option value="Tamil and English">தமிழ் + English</option>
+            <option value="Tamil">தமிழ் மட்டும்</option>
+            <option value="English">English மட்டும்</option>
+            <option value="Hindi">हिन्दी மட்டும்</option>
+        </select>
+    </div>
+
+    <!-- Question Input (Type / Voice / Camera) -->
+    <textarea id="question" placeholder="கேள்வியை டைப் செய்யவும், பேசவும், அல்லது கேமராவில் காட்டி 'இது என்னது?' என்று கேட்கவும்..."></textarea>
+
+    <div class="row">
+        <button class="btn-success" id="micBtn" onclick="startVoiceInput()">🎤 பேசு</button>
+        <button class="btn-purple" onclick="toggleCamera()">📷 கேமரா காட்டு</button>
+        <button class="btn-primary" style="flex:1" onclick="askQuestion(false)">📘 விளக்கம் கேள்</button>
+        <button class="btn-warn" onclick="askQuestion(true)">😅 புரியல! வேற மாதிரி சொல்லு</button>
+        <button class="btn-dark" onclick="nextQuestion()">➡️ அடுத்த கேள்வி (Next)</button>
+    </div>
+
+    <!-- Camera & Image Capture Section -->
+    <div class="camera-box" id="cameraBox">
+        <div class="row" style="margin-bottom:6px;">
+            <button class="btn-purple" onclick="openCamera()">📸 கேமரா திற</button>
+            <button class="btn-success" onclick="capturePhoto()">⭕ படம் எடு (Capture)</button>
+            <button class="btn-danger" onclick="closeCamera()">✖ கேமரா மூடு</button>
+            <input type="file" id="fileInput" accept="image/*" capture="environment" onchange="handleFileSelect(event)" style="flex:1; min-width:180px;">
+        </div>
+        <div class="row" style="align-items:flex-start;">
+            <video id="videoFeed" autoplay playsinline></video>
+            <img id="photoPreview" alt="தேர்ந்தெடுக்கப்பட்ட படம்" style="display:none;">
+        </div>
+        <canvas id="captureCanvas" style="display:none;"></canvas>
+    </div>
+
+    <!-- Cartoon Teacher + Board -->
+    <div class="stage" id="stage">
+        <div class="character-box">
+            <svg width="165" height="175" viewBox="0 0 200 210">
+                <rect x="62" y="115" width="76" height="75" rx="18" fill="#3b82f6"/>
+                <polygon points="100,118 93,135 100,175 107,135" fill="#f59e0b"/>
+                <path d="M62,125 Q35,145 45,170" stroke="#fed7aa" stroke-width="14" stroke-linecap="round" fill="none"/>
+                <g class="arm-right">
+                    <path d="M138,125 Q168,115 182,95" stroke="#fed7aa" stroke-width="14" stroke-linecap="round" fill="none"/>
+                    <circle cx="184" cy="93" r="8" fill="#fed7aa"/>
+                </g>
+                <circle cx="100" cy="72" r="38" fill="#fed7aa" stroke="#eab308" stroke-width="2"/>
+                <path d="M62,65 Q65,28 100,30 Q135,28 138,65 Q120,48 100,50 Q80,48 62,65 Z" fill="#1e293b"/>
+                <circle cx="86" cy="70" r="5" fill="#0f172a"/>
+                <circle cx="114" cy="70" r="5" fill="#0f172a"/>
+                <circle cx="87.5" cy="68.5" r="1.8" fill="#fff"/>
+                <circle cx="115.5" cy="68.5" r="1.8" fill="#fff"/>
+                <rect x="74" y="61" width="24" height="18" rx="4" fill="none" stroke="#334155" stroke-width="2.5"/>
+                <rect x="102" y="61" width="24" height="18" rx="4" fill="none" stroke="#334155" stroke-width="2.5"/>
+                <line x1="98" y1="70" x2="102" y2="70" stroke="#334155" stroke-width="2.5"/>
+                <ellipse class="mouth" cx="100" cy="92" rx="9" ry="5" fill="#dc2626"/>
+            </svg>
+            <div class="status-badge" id="statusBadge">தயாராக இருக்கிறேன்!</div>
+        </div>
+
+        <div class="whiteboard">
+            <div class="board-title">
+                <span>📝 TEACHER'S BOARD (கணக்குப் படிகள் & குறிப்புகள்)</span>
+                <span class="hold-tag" id="holdTag">Next பட்டன் அல்லது புதிய கேள்வி வரை இருக்கும்</span>
+            </div>
+            <div id="boardNotes">இங்கே கணக்குப் படிகள், ஃபார்முலாக்கள் மற்றும் முக்கியக் குறிப்புகள் எழுதப்படும். வாய்ஸ் முடிந்த பிறகும் நீங்கள் நோட்டில் எழுதி முடிக்கும் வரை இது மாறாமல் இருக்கும்.</div>
+        </div>
+    </div>
+
+    <!-- Written Explanation + Voice Controls -->
+    <div class="notes-section">
+        <div class="notes-header">
+            <strong>📖 படித்து & நோட்டில் எழுதிக்கொள்ள வேண்டிய விளக்கம்:</strong>
+            <div class="row" style="margin:0">
+                <button class="btn-success" onclick="speakAnswer()">🔊 மீண்டும் பேசு</button>
+                <button class="btn-danger" onclick="stopSpeech()">⏹️ வாய்ஸ் மட்டும் நிறுத்து</button>
+            </div>
+        </div>
+        <div id="textAnswer">கேள்வியை டைப் செய்யவும், பேசவும், அல்லது கேமராவில் காட்டவும். வாய்ஸ் முடிந்த பிறகும் குறிப்புகள் இங்கேயே இருக்கும்.</div>
+    </div>
+</div>
+
+<script>
+    let lastQuestion = "";
+    let lastExplanation = "";
+    let retryCount = 0;
+    let cameraStream = null;
+    let capturedBase64 = null;
+    let capturedMimeType = "image/jpeg";
+
+    function readStorage(key) {
+        try { return localStorage.getItem(key) || ""; } catch (e) { return ""; }
+    }
+
+    function writeStorage(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    window.onload = () => {
+        const saved = readStorage("gemini_cartoon_key");
+        if (saved) document.getElementById("apiKey").value = saved;
+    };
+
+    function saveKey() {
+        const k = document.getElementById("apiKey").value.trim();
+        if (k) {
+            writeStorage("gemini_cartoon_key", k);
+            alert("API Key சேமிக்கப்பட்டது!");
+        }
+    }
+
+    function toggleCamera() {
+        const box = document.getElementById("cameraBox");
+        box.classList.toggle("active");
+        if (box.classList.contains("active") && !cameraStream) {
+            openCamera();
+        }
+    }
+
+    async function openCamera() {
+        try {
+            if (cameraStream) closeCameraStreamOnly();
+            cameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: "environment" } },
+                audio: false
+            });
+            const video = document.getElementById("videoFeed");
+            video.srcObject = cameraStream;
+            video.style.display = "block";
+        } catch (err) {
+            alert("கேமரா திறக்க முடியவில்லை. கீழே உள்ள File பட்டன் மூலம் புத்தகப் படத்தைத் தேர்ந்தெடுக்கலாம்: " + err.message);
+        }
+    }
+
+    function closeCameraStreamOnly() {
+        if (cameraStream) {
+            cameraStream.getTracks().forEach(t => t.stop());
+            cameraStream = null;
+        }
+    }
+
+    function closeCamera() {
+        closeCameraStreamOnly();
+        document.getElementById("cameraBox").classList.remove("active");
+    }
+
+    function capturePhoto() {
+        const video = document.getElementById("videoFeed");
+        const canvas = document.getElementById("captureCanvas");
+        if (!video.srcObject) {
+            alert("முதலில் 'கேமரா திற' பட்டனை அழுத்தவும் அல்லது ஃபைல் தேர்ந்தெடுக்கவும்.");
+            return;
+        }
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        capturedMimeType = "image/jpeg";
+        capturedBase64 = dataUrl.split(",")[1];
+
+        const preview = document.getElementById("photoPreview");
+        preview.src = dataUrl;
+        preview.style.display = "block";
+
+        if (!document.getElementById("question").value.trim()) {
+            document.getElementById("question").value = "கேமராவில் காட்டப்பட்ட இந்தப் படம்/கேள்வி என்னது? தெளிவாக விளக்கவும்.";
+        }
+    }
+
+    function handleFileSelect(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        capturedMimeType = file.type || "image/jpeg";
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const dataUrl = e.target.result;
+            capturedBase64 = dataUrl.split(",")[1];
+            const preview = document.getElementById("photoPreview");
+            preview.src = dataUrl;
+            preview.style.display = "block";
+            if (!document.getElementById("question").value.trim()) {
+                document.getElementById("question").value = "இந்தப் படத்தில் உள்ள கேள்வி அல்லது பொருள் என்னது? விளக்கவும்.";
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function nextQuestion() {
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+        }
+        setTalking(false, "➡️ அடுத்த கேள்விக்குத் தயார்");
+        document.getElementById("question").value = "";
+        capturedBase64 = null;
+        const preview = document.getElementById("photoPreview");
+        preview.src = "";
+        preview.style.display = "none";
+        document.getElementById("question").focus();
+    }
+
+    function startVoiceInput() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+            alert("இந்த பிரவுசரில் Voice input இல்லை. டைப் செய்யவும்.");
+            return;
+        }
+        const rec = new SR();
+        rec.lang = "ta-IN";
+        const btn = document.getElementById("micBtn");
+        rec.onstart = () => { btn.innerText = "🎧 கேட்கிறது..."; };
+        rec.onresult = (e) => {
+            document.getElementById("question").value += " " + e.results[0][0].transcript;
+        };
+        rec.onend = () => { btn.innerText = "🎤 பேசு"; };
+        rec.start();
+    }
+
+    function setTalking(isTalking, labelText) {
+        const stage = document.getElementById("stage");
+        const badge = document.getElementById("statusBadge");
+        if (isTalking) {
+            stage.classList.add("talking");
+        } else {
+            stage.classList.remove("talking");
+        }
+        if (labelText) badge.innerText = labelText;
+    }
+
+    function stopSpeech() {
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+        }
+        setTalking(false, "✍️ நோட்ஸ் எழுத காத்திருக்கிறார்");
+    }
+
+    function speakAnswer(textToSpeak) {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const content = textToSpeak || lastExplanation;
+        if (!content) return;
+
+        const cleanText = content.replace(/[*#_-]{2,}/g, " ").replace(/---BOARD---[\s\S]*?---END_BOARD---/g, "");
+        const utter = new SpeechSynthesisUtterance(cleanText);
+
+        const langMode = document.getElementById("langMode").value;
+        if (langMode.includes("Hindi")) utter.lang = "hi-IN";
+        else if (langMode === "English") utter.lang = "en-IN";
+        else utter.lang = "ta-IN";
+
+        utter.rate = 0.92;
+        utter.onstart = () => setTalking(true, "🗣️ டீச்சர் பேசுகிறார்...");
+        utter.onend = () => setTalking(false, "✍️ நோட்ஸ் எழுத காத்திருக்கிறார்");
+        utter.onerror = () => setTalking(false, "✍️ நோட்ஸ் எழுத காத்திருக்கிறார்");
+
+        window.speechSynthesis.speak(utter);
+    }
+
+    async function askQuestion(isRetry) {
+        const apiKey = document.getElementById("apiKey").value.trim();
+        const board = document.getElementById("board").value;
+        const studentClass = document.getElementById("studentClass").value;
+        const langMode = document.getElementById("langMode").value;
+        let q = document.getElementById("question").value.trim();
+
+        if (!apiKey) {
+            alert("முதலில் Gemini API Key-ஐ உள்ளிடவும்.");
+            return;
+        }
+
+        if (isRetry) {
+            if (!lastQuestion && !capturedBase64) {
+                alert("முதலில் ஒரு கேள்வியைக் கேளுங்கள்.");
+                return;
+            }
+            retryCount += 1;
+            q = lastQuestion || "இந்தப் படத்தை இன்னும் எளிமையாக வேறு உதாரணத்துடன் விளக்கவும்.";
+        } else {
+            if (!q && !capturedBase64) {
+                alert("கேள்வியை டைப் செய்யவும், பேசவும், அல்லது படம் எடுக்கவும்.");
+                return;
+            }
+            lastQuestion = q || "பட விளக்கம்";
+            retryCount = 0;
+        }
+
+        if ("speechSynthesis" in window) {
+            window.speechSynthesis.cancel();
+        }
+
+        setTalking(true, "🤔 போர்டில் எழுதுகிறார்...");
+        document.getElementById("textAnswer").innerText = "கார்ட்டூன் டீச்சர் உங்களுக்குப் புரியும்படி விளக்கம் தயார் செய்கிறார்...";
+
+        const retryInstruction = isRetry
+            ? `IMPORTANT: The student did NOT understand the previous explanation (Attempt #${retryCount}). Do NOT repeat the same explanation or same example. Use a completely different, super simple everyday example and break steps down even more clearly.`
+            : `Explain clearly step-by-step like a warm school teacher teaching ${board} (${studentClass}). If an image/camera photo is shown, identify what it is and explain it clearly. If it is a maths or science problem, show every step clearly so a student can copy it into a notebook.`;
+
+        const promptText = `
+You are a friendly animated school cartoon teacher for ${board}, ${studentClass}.
+${retryInstruction}
+
+Provide the explanation in: ${langMode}.
+If multiple languages are requested, give clearly labeled sections for each requested language so the student can read and write notes easily.
+
+Also include a clear whiteboard summary strictly between ---BOARD--- and ---END_BOARD--- with numbered steps, formulas, or key points so the student can copy them into a notebook while it stays on screen.
+
+Student Question: ${q}
+`;
+
+        const parts = [{ text: promptText }];
+        if (capturedBase64) {
+            parts.push({
+                inlineData: {
+                    mimeType: capturedMimeType,
+                    data: capturedBase64
+                }
+            });
+        }
+
+        try {
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    contents: [{ parts }]
+                })
+            });
+
+            const data = await res.json();
+            if (data.error) {
+                setTalking(false, "பிழை ஏற்பட்டது");
+                document.getElementById("textAnswer").innerText = "Error: " + data.error.message;
+                return;
+            }
+
+            const fullReply = data.candidates[0].content.parts[0].text;
+
+            let boardText = "முக்கியக் குறிப்புகள் கீழே உள்ள விளக்கத்தில் உள்ளன.";
+            let mainText = fullReply;
+            const boardMatch = fullReply.match(/---BOARD---([\s\S]*?)---END_BOARD---/);
+            if (boardMatch) {
+                boardText = boardMatch[1].trim();
+                mainText = fullReply.replace(/---BOARD---[\s\S]*?---END_BOARD---/, "").trim();
+            }
+
+            lastExplanation = mainText;
+            document.getElementById("boardNotes").innerText = boardText;
+            document.getElementById("textAnswer").innerText = mainText;
+
+            speakAnswer(mainText);
+        } catch (err) {
+            setTalking(false, "இணையப் பிழை");
+            document.getElementById("textAnswer").innerText = "பிழை: " + err.message;
+        }
+    }
+</script>
+
+</body>
+</html>
