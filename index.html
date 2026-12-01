@@ -32,7 +32,7 @@
     .key-row {
       display: flex;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
     }
     input[type="password"], input[type="text"], select, textarea {
       width: 100%;
@@ -113,7 +113,7 @@
       justify-content: center;
     }
     .avatar-box.talking svg {
-      animation: bounceTeacher 0.55s infinite alternate ease-in-out;
+      animation: bounceTeacher 0.45s infinite alternate ease-in-out;
     }
     @keyframes bounceTeacher {
       from { transform: translateY(0px); }
@@ -267,7 +267,8 @@
   </div>
 
   <script>
-    const MODEL_NAME = "gemini-3.8-flash";
+    const PRIMARY_MODEL = "gemini-3.8-flash";
+    const FALLBACK_MODEL = "gemini-2.5-flash";
     const STORAGE_KEY = "smart_tuition_gemini_api_key";
 
     const apiKeyInput = document.getElementById("apiKeyInput");
@@ -295,10 +296,23 @@
     let selectedImageMime = null;
     let lastQuestion = "";
     let lastExplanation = "";
+    let isSpeakingActive = false;
+    let availableVoices = [];
+
+    function loadVoices() {
+      if ("speechSynthesis" in window) {
+        availableVoices = window.speechSynthesis.getVoices() || [];
+      }
+    }
+    loadVoices();
+    if ("speechSynthesis" in window && typeof window.speechSynthesis.addEventListener === "function") {
+      window.speechSynthesis.addEventListener("voiceschanged", loadVoices);
+    }
 
     const savedKey = localStorage.getItem(STORAGE_KEY);
     if (savedKey) {
       apiKeyInput.value = savedKey;
+      keyStatus.style.color = "#15803d";
       keyStatus.textContent = "API Key சேமிக்கப்பட்டுள்ளது.";
     }
 
@@ -320,6 +334,7 @@
     }
 
     function stopSpeech() {
+      isSpeakingActive = false;
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
@@ -329,33 +344,78 @@
       }
     }
 
+    function pickVoice(targetLangPrefix) {
+      const list = availableVoices.length ? availableVoices : (window.speechSynthesis.getVoices() || []);
+      const lowerTarget = targetLangPrefix.toLowerCase();
+      return (
+        list.find((v) => v.lang && v.lang.toLowerCase().startsWith(lowerTarget)) ||
+        list.find((v) => v.lang && v.lang.toLowerCase().startsWith("en")) ||
+        null
+      );
+    }
+
     function speakText(text) {
       stopSpeech();
       if (!("speechSynthesis" in window) || !text) return;
-      const cleanText = text.replace(/[*#`_~]/g, "");
-      const utter = new SpeechSynthesisUtterance(cleanText);
+
+      const cleanText = text.replace(/[*#`_~]/g, "").trim();
+      if (!cleanText) return;
+
+      const chunks = cleanText
+        .split(/(?<=[.!?।])\s+|\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      if (!chunks.length) return;
+
       const langVal = langSelect.value;
-      if (langVal.startsWith("Tamil")) {
-        utter.lang = "ta-IN";
-      } else if (langVal.startsWith("Hindi")) {
-        utter.lang = "hi-IN";
-      } else {
-        utter.lang = "en-IN";
+      const langCode = langVal.startsWith("Tamil") ? "ta-IN" : langVal.startsWith("Hindi") ? "hi-IN" : "en-IN";
+      const chosenVoice = pickVoice(langCode.slice(0, 2));
+
+      isSpeakingActive = true;
+      avatarBox.classList.add("talking");
+      setStatus("டீச்சர் பேசுகிறார்...", "speaking");
+
+      let idx = 0;
+
+      function speakNextChunk() {
+        if (!isSpeakingActive || idx >= chunks.length) {
+          isSpeakingActive = false;
+          avatarBox.classList.remove("talking");
+          setStatus("முடிந்தது");
+          return;
+        }
+
+        const utter = new SpeechSynthesisUtterance(chunks[idx]);
+        utter.lang = langCode;
+        if (chosenVoice) {
+          utter.voice = chosenVoice;
+        }
+        utter.rate = 1.04;
+
+        utter.onend = () => {
+          idx += 1;
+          speakNextChunk();
+        };
+
+        utter.onerror = () => {
+          idx += 1;
+          if (idx < chunks.length && isSpeakingActive) {
+            speakNextChunk();
+          } else {
+            isSpeakingActive = false;
+            avatarBox.classList.remove("talking");
+            setStatus("தயாராக இருக்கிறேன்!");
+          }
+        };
+
+        window.speechSynthesis.speak(utter);
       }
-      utter.rate = 0.98;
-      utter.onstart = () => {
-        avatarBox.classList.add("talking");
-        setStatus("டீச்சர் பேசுகிறார்...", "speaking");
-      };
-      utter.onend = () => {
-        avatarBox.classList.remove("talking");
-        setStatus("முடிந்தது");
-      };
-      utter.onerror = () => {
-        avatarBox.classList.remove("talking");
-        setStatus("தயாராக இருக்கிறேன்!");
-      };
-      window.speechSynthesis.speak(utter);
+
+      try {
+        window.speechSynthesis.resume();
+      } catch (_) {}
+      speakNextChunk();
     }
 
     function extractBoardAndExplanation(rawText) {
@@ -363,7 +423,7 @@
       if (!trimmed) {
         return {
           board: "பதில் கிடைக்கவில்லை.",
-          explanation: "API-யிலிருந்து எந்தப் பதிலும் வரவில்லை. மீண்டும் முயற்சிக்கவும்."
+          explanation: "மீண்டும் முயற்சிக்கவும்."
         };
       }
 
@@ -381,14 +441,55 @@
             explanation: parsed.explanation || parsed.board || fenceStripped
           };
         }
-      } catch (_) {
-        // Not strict JSON; use readable plain text directly
-      }
+      } catch (_) {}
 
       return {
-        board: fenceStripped.slice(0, 350),
+        board: fenceStripped.slice(0, 300),
         explanation: fenceStripped
       };
+    }
+
+    async function requestModel(modelName, apiKey, parts) {
+      const url = `[https://generativelanguage.googleapis.com/v1beta/models/$](https://generativelanguage.googleapis.com/v1beta/models/$){modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { maxOutputTokens: 450, temperature: 0.4 }
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const msg = data?.error?.message || `HTTP ${response.status}`;
+        const err = new Error(msg);
+        err.status = response.status;
+        throw err;
+      }
+      const rawText = (data?.candidates?.[0]?.content?.parts || [])
+        .map((p) => p.text || "")
+        .join("\n")
+        .trim();
+      if (!rawText) {
+        throw new Error("காலியான பதில் வந்தது.");
+      }
+      return rawText;
+    }
+
+    async function callFastGemini(apiKey, parts) {
+      try {
+        return await requestModel(PRIMARY_MODEL, apiKey, parts);
+      } catch (primaryErr) {
+        const shouldFallback =
+          primaryErr?.status === 429 ||
+          primaryErr?.status === 500 ||
+          primaryErr?.status === 503 ||
+          /high demand|overloaded|unavailable|not found|quota/i.test(primaryErr?.message || "");
+        if (!shouldFallback) {
+          throw primaryErr;
+        }
+        return await requestModel(FALLBACK_MODEL, apiKey, parts);
+      }
     }
 
     stopVoiceBtn.addEventListener("click", stopSpeech);
@@ -457,14 +558,14 @@
 
       lastQuestion = promptQuestion;
       stopSpeech();
-      setStatus("யோசிக்கிறார்...");
+      setStatus("வேகமாக யோசிக்கிறார்...");
       explainBtn.disabled = true;
       altBtn.disabled = true;
 
-      const systemInstruction = `You are a friendly cartoon tuition teacher for ${boardSelect.value}, ${classSelect.value}.
-Language preference: ${langSelect.value}.
-${mode === "alternative" ? "The student did not understand the previous explanation. Explain in a much simpler, everyday example style." : ""}
-Reply with JSON containing "board" (short steps, formulas, or bullet points) and "explanation" (clear student-friendly explanation).`;
+      const systemInstruction = `You are a quick, friendly cartoon tuition teacher for ${boardSelect.value}, ${classSelect.value}.
+Language: ${langSelect.value}. Keep answers short, crisp, and easy to read aloud.
+${mode === "alternative" ? "Explain in a very simple everyday example." : ""}
+Reply strictly in JSON with keys "board" (short bullet points/steps) and "explanation" (concise spoken explanation).`;
 
       const parts = [{ text: `${systemInstruction}\n\nQuestion: ${promptQuestion}` }];
       if (selectedImageBase64 && selectedImageMime) {
@@ -477,23 +578,7 @@ Reply with JSON containing "board" (short steps, formulas, or bullet points) and
       }
 
       try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const response = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts }] })
-        });
-
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data?.error?.message || `HTTP ${response.status}`);
-        }
-
-        const rawText = (data?.candidates?.[0]?.content?.parts || [])
-          .map((p) => p.text || "")
-          .join("\n")
-          .trim();
-
+        const rawText = await callFastGemini(apiKey, parts);
         const { board, explanation } = extractBoardAndExplanation(rawText);
 
         boardContent.textContent = board;
